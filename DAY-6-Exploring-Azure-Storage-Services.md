@@ -4,222 +4,190 @@
 
 Azure Storage is a cloud service used to store files, images, videos, backups, logs, and application data.
 
-**Simple example:** A website can store its product images in Blob Storage instead of storing them on the web server.
+**Example:** A website can store product images in Blob Storage instead of saving them on its web server.
 
-## 2. Storage account
+## 2. Understanding a Storage Account
 
-A storage account is the main container for Azure Storage services. You create a storage account first, then create services such as containers or file shares inside it.
+A storage account is the main resource that provides access to Azure Storage services. We create a storage account first, then create containers or file shares inside it.
 
 Important points:
-- Account name must be globally unique.
+- The account name must be globally unique.
 - Use lowercase letters and numbers only.
-- Choose a region close to your users.
-- Choose redundancy based on availability and disaster-recovery needs.
-- General-purpose v2 (StorageV2) is the normal choice for most learning and general workloads.
+- Select a suitable Azure region.
+- Select redundancy based on availability and recovery needs.
+- For beginner labs, choose **Standard** performance and **StorageV2 (general-purpose v2)**.
 
-### Main Azure Storage account / performance options
+### Storage account performance options
 
-| Account or performance option | Used for |
+| Option | Use |
 |---|---|
-| Standard general-purpose v2 | Blob, Files, Queue, Table |
-| Premium block blob | High-performance blob workloads |
-| Premium file shares | High-performance Azure Files |
-| Premium page blobs | Page blob workloads, including scenarios that use unmanaged disks |
+| Standard | General-purpose storage for most workloads |
+| Premium | High-performance storage for supported workloads |
 
-**Remember:** Standard/Premium describes performance/account options. Hot, Cool, Cold, and Archive are Blob access tiers.
+**Remember:** Standard/Premium are performance options. Hot, Cool, Cold, and Archive are Blob access tiers.
 
-## 3. Azure Storage services (storage types)
+## 3. Azure Storage Services (Storage Types)
 
-| Service | What it stores | Simple example |
+| Service | What it stores | Example |
 |---|---|---|
 | Blob Storage | Unstructured object data | Images, videos, backups |
-| Azure Files | Managed file shares using SMB/NFS | Shared office folder |
+| Azure Files | Managed file shares | Shared office folder |
 | Queue Storage | Messages | Background job messages |
-| Table Storage | NoSQL key/attribute data | Simple application records |
-| Azure Data Lake Storage Gen2 | Big data analytics storage built on Blob Storage | Analytics data lake |
-| Managed Disks | Block storage for Azure virtual machines | VM operating system/data disk |
+| Table Storage | NoSQL key/attribute data | Application records |
+| Data Lake Storage Gen2 | Big data and analytics files | Analytics data |
+| Managed Disks | VM block storage | Operating system/data disks |
 
-## 4. Blob Storage: containers and blobs
+## 4. Blob Storage: Containers and Blobs
 
 - **Storage account:** Main storage resource.
-- **Container:** Folder-like grouping for blobs.
-- **Blob:** The actual object/file.
+- **Container:** A group that stores blobs.
+- **Blob:** The actual file or object.
 
-Example structure:
+Example:
 
 ```text
-mystorageaccount
+Storage Account
 └── images (container)
     ├── logo.png
     └── product.jpg
 ```
 
-### Blob access tiers
+### Blob Access Tiers
 
-| Tier | Best for | Important point |
+| Tier | Best for | Simple meaning |
 |---|---|---|
-| Hot | Data accessed frequently | Higher storage cost, lower access cost |
-| Cool | Data accessed occasionally | Lower storage cost; retrieval costs apply |
-| Cold | Data accessed rarely | Lower storage cost than Cool; retrieval costs apply |
-| Archive | Long-term data rarely accessed | Offline; rehydration is required before reading |
+| Hot | Frequently accessed data | Used regularly |
+| Cool | Infrequently accessed data | Used occasionally |
+| Cold | Rarely accessed data | Used very rarely |
+| Archive | Long-term storage | Offline storage; restore/rehydrate before reading |
 
-Notes:
+Important:
 - Hot, Cool, and Cold are online tiers.
-- Archive data is offline. It must be rehydrated to an online tier before normal reading.
+- Archive is offline and must be rehydrated before normal access.
 - Early deletion charges may apply to Cool, Cold, and Archive.
-- Premium is a performance tier, not an access tier.
-- Availability of tiers depends on the storage account and redundancy configuration.
+- Premium is a performance option, not an access tier.
+- Tier availability depends on account type and redundancy configuration.
 
 ## 5. Static Website Hosting
 
-Static website hosting serves HTML, CSS, JavaScript, and images directly from a storage account.
+Azure Storage can host static websites containing:
+- HTML
+- CSS
+- JavaScript
+- Images
+
+The website files are stored in a special container named **$web**.
 
 Example:
 - `index.html` = home page
 - `error.html` = error page
-- Files are stored in the special `$web` container.
 
-It is suitable for static websites. It does not run server-side code such as PHP, Python, or Node.js.
+Static website hosting does not run server-side code such as PHP, Python, or Node.js.
 
 ## 6. Azure Files
 
 Azure Files provides managed file shares in Azure.
 
-- SMB: commonly used by Windows and supports mapped network drives.
-- NFS: available for supported configurations, commonly Linux workloads.
-- Access options include identity-based authentication, storage account keys, and a SAS where supported by the operation/tool.
-- Network access can be restricted using storage networking settings and private endpoints.
+- **SMB:** Commonly used by Windows computers; supports mapped network drives.
+- **NFS:** Available for supported configurations, commonly used by Linux workloads.
+- Access can be configured using identity-based authentication or storage credentials, depending on the setup.
+- Network access can be restricted using networking settings and private endpoints.
 
-### Azure Files demo using Azure CLI
+## 7. Storage Redundancy Types
 
-Run these commands in Azure Cloud Shell (Bash) or a terminal with Azure CLI logged in. Replace the storage account name with a globally unique lowercase name.
+Redundancy keeps copies of data to protect against hardware or datacenter failures.
 
-```bash
-az login
-
-az group create --name rg-storage-demo --location centralindia
-
-az storage account create \
-  --name mystudentstore12345 \
-  --resource-group rg-storage-demo \
-  --location centralindia \
-  --sku Standard_LRS \
-  --kind StorageV2
-
-az storage share-rm create \
-  --resource-group rg-storage-demo \
-  --storage-account mystudentstore12345 \
-  --name studentshare \
-  --quota 5
-```
-
-Upload a sample file (first create or upload `sample.txt` in your current folder):
-
-```bash
-az storage file upload \
-  --account-name mystudentstore12345 \
-  --share-name studentshare \
-  --source sample.txt \
-  --path sample.txt \
-  --auth-mode login
-```
-
-List files:
-
-```bash
-az storage file list \
-  --account-name mystudentstore12345 \
-  --share-name studentshare \
-  --auth-mode login \
-  --output table
-```
-
-If login-based data access is denied, an administrator must grant an appropriate Azure Files data role or configure the required authentication. Do not make the storage account public just to fix an access error.
-
-## 7. Storage redundancy types
-
-Redundancy keeps copies of data to help protect against hardware or datacenter failures.
-
-| Type | Full name | What it protects against |
+| Type | Full name | Meaning |
 |---|---|---|
-| LRS | Locally-redundant storage | Keeps multiple copies in one datacenter |
-| ZRS | Zone-redundant storage | Copies data across availability zones in one region |
-| GRS | Geo-redundant storage | Copies data to a secondary region |
-| RA-GRS | Read-access geo-redundant storage | GRS plus read access to the secondary region |
-| GZRS | Geo-zone-redundant storage | ZRS in primary region plus replication to secondary region |
-| RA-GZRS | Read-access geo-zone-redundant storage | GZRS plus read access to the secondary region |
+| LRS | Locally-redundant storage | Copies kept in one datacenter |
+| ZRS | Zone-redundant storage | Copies across availability zones in one region |
+| GRS | Geo-redundant storage | Copies replicated to a secondary region |
+| RA-GRS | Read-access geo-redundant storage | GRS with read access to the secondary region |
+| GZRS | Geo-zone-redundant storage | ZRS in primary region plus replication to a secondary region |
+| RA-GZRS | Read-access geo-zone-redundant storage | GZRS with read access to the secondary region |
 
-**Easy memory trick:**
-- L = Local
-- Z = Availability Zones
-- G = Geo / secondary region
-- RA = Read Access to secondary region
+Easy memory trick:
+- **L** = Local
+- **Z** = Availability Zones
+- **G** = Geo / secondary region
+- **RA** = Read Access to the secondary region
 
-The secondary copy in GRS/GZRS is normally not readable unless read access is enabled (RA option). Redundancy availability depends on region and account type.
+The secondary copy in GRS/GZRS is not normally readable unless read access is enabled (RA option). Availability depends on the region and storage account type.
 
-## 8. Practical demo: Create a Blob container and upload a file
+---
 
-### Step 1: Create a storage account
+# Practical: Azure Storage Using Azure Portal (No CLI)
 
-Use the account created earlier, or create one:
+All practical activities below are performed through the **Azure Portal**. No command-line commands are required.
 
-```bash
-az storage account create \
-  --name mystudentstore12345 \
-  --resource-group rg-storage-demo \
-  --location centralindia \
-  --sku Standard_LRS \
-  --kind StorageV2
-```
+## Demo 1: Create a Storage Account
 
-### Step 2: Create a private container
+1. Sign in to the [Azure Portal](https://portal.azure.com).
+2. Search for **Storage accounts**.
+3. Click **Create**.
+4. Select your subscription.
+5. Create a resource group named `rg-storage-demo` (or use an existing lab resource group).
+6. Enter a globally unique storage account name, for example `mystudentstore12345`. If unavailable, choose another name.
+7. Select a region, such as **Central India**.
+8. Under Performance, select **Standard**.
+9. Under Redundancy, select **Locally-redundant storage (LRS)** for this basic demo.
+10. Click **Review**, then **Create**.
+11. Wait for deployment to finish and open the storage account.
 
-```bash
-az storage container create \
-  --name studentfiles \
-  --account-name mystudentstore12345 \
-  --auth-mode login
-```
+**What students learn:** A storage account is the starting point for using Azure Storage.
 
-### Step 3: Upload a file
+## Demo 2: Create a Blob Container and Upload a File
 
-Create a file named `sample.txt` in your current directory, then run:
+1. Open the storage account.
+2. Under **Data storage**, select **Containers**.
+3. Click **+ Container**.
+4. Enter the name `studentfiles`.
+5. Keep the public access level as **Private (no anonymous access)**.
+6. Click **Create**.
+7. Open the `studentfiles` container.
+8. Click **Upload**.
+9. Select a small image or text file from your computer.
+10. Click **Upload**.
 
-```bash
-az storage blob upload \
-  --account-name mystudentstore12345 \
-  --container-name studentfiles \
-  --name sample.txt \
-  --file sample.txt \
-  --auth-mode login
-```
+**Verify:** The uploaded file should appear in the container.
 
-### Step 4: List blobs
+Students should understand:
+- Container = group of files/blobs.
+- Blob = uploaded file.
+- Private container = anonymous users cannot access its contents.
 
-```bash
-az storage blob list \
-  --account-name mystudentstore12345 \
-  --container-name studentfiles \
-  --auth-mode login \
-  --output table
-```
+## Demo 3: Understand Blob Access Tiers
 
-### Step 5: Download the blob
+1. Open the `studentfiles` container.
+2. Select an uploaded blob.
+3. Open its properties or details.
+4. Find the **Access tier** setting.
+5. Observe the current tier.
+6. If the account and blob support it, use **Change tier** to explore Hot, Cool, Cold, or Archive.
+7. For this basic demo, leave the file in Hot unless you specifically need to demonstrate a tier change.
 
-```bash
-az storage blob download \
-  --account-name mystudentstore12345 \
-  --container-name studentfiles \
-  --name sample.txt \
-  --file downloaded-sample.txt \
-  --auth-mode login
-```
+**Explain:** Hot is for frequent access. Cool and Cold are for less frequent access. Archive is offline and requires rehydration before reading. Changing tiers can cause charges, so do not change important data just for practice.
 
-## 9. Static website hosting demo
+## Demo 4: Create an Azure File Share
 
-Create two simple files in your current directory.
+1. Return to the storage account.
+2. Under **Data storage**, select **File shares**.
+3. Click **+ File share**.
+4. Enter the name `studentshare`.
+5. Select a small quota, such as 5 GiB, if the portal asks for one.
+6. Click **Create**.
+7. Open the file share.
+8. Click **Upload** and select a small sample file.
+9. Observe the file inside the share.
+
+**Explain:** Azure Files provides a shared folder in the cloud. SMB is commonly used to connect Windows computers to a file share. Actual mounting requires the appropriate network access and authentication configuration.
+
+## Demo 5: Enable Static Website Hosting
+
+First create two files on your computer.
 
 **index.html**
+
 ```html
 <html>
   <body>
@@ -230,92 +198,70 @@ Create two simple files in your current directory.
 ```
 
 **error.html**
+
 ```html
 <html>
-  <body><h1>Page not found</h1></body>
+  <body>
+    <h1>Page not found</h1>
+  </body>
 </html>
 ```
 
-Enable static website hosting:
+Now use the Azure Portal:
 
-```bash
-az storage blob service-properties update \
-  --account-name mystudentstore12345 \
-  --static-website \
-  --index-document index.html \
-  --404-document error.html \
-  --auth-mode login
-```
+1. Open your storage account.
+2. Under **Data management**, select **Static website**.
+3. Select **Enabled**.
+4. Enter `index.html` as the Index document name.
+5. Enter `error.html` as the Error document path.
+6. Click **Save**.
+7. Azure creates the special **$web** container.
+8. Open **Containers**, then open **$web**.
+9. Click **Upload** and upload both HTML files.
+10. Return to **Static website**.
+11. Copy the **Primary endpoint** and open it in a browser.
 
-Upload the website files to the special `$web` container:
+**Expected result:** Your welcome page should appear in the browser.
 
-```bash
-az storage blob upload \
-  --account-name mystudentstore12345 \
-  --container-name '$web' \
-  --name index.html \
-  --file index.html \
-  --auth-mode login \
-  --overwrite
+**Important:** The static website endpoint is publicly accessible. Never upload confidential or private files into the website container.
 
-az storage blob upload \
-  --account-name mystudentstore12345 \
-  --container-name '$web' \
-  --name error.html \
-  --file error.html \
-  --auth-mode login \
-  --overwrite
-```
+## Demo 6: Understand Redundancy in the Portal
 
-Get the website endpoint:
+1. Open the storage account.
+2. Select **Data management → Redundancy** (the menu wording may vary).
+3. Observe the current redundancy option, such as LRS.
+4. Explain the difference between LRS, ZRS, GRS, RA-GRS, GZRS, and RA-GZRS.
+5. Do not change redundancy on a production account for a classroom demonstration.
 
-```bash
-az storage account show \
-  --name mystudentstore12345 \
-  --resource-group rg-storage-demo \
-  --query "primaryEndpoints.web" \
-  --output tsv
-```
-
-Open the returned endpoint in a browser. Static website hosting makes the website endpoint public to visitors; do not upload private files into `$web`.
-
-## 10. Azure Portal demo
-
-1. Open **Storage accounts** in the Azure Portal.
-2. Select your storage account.
-3. Open **Data storage → Containers**.
-4. Create a container named `studentfiles`.
-5. Upload a small text or image file.
-6. Open **Data storage → File shares** and create a share named `studentshare`.
-7. Open **Static website** and enable it.
-8. Note the primary endpoint.
-
-## 11. Cleanup (avoid unnecessary charges)
-
-After the demo, delete the complete demo resource group if it is not being used for another lab:
-
-```bash
-az group delete --name rg-storage-demo --yes --no-wait
-```
-
-This deletes all resources inside that resource group.
-
-## Quick revision
+## Quick Revision
 
 - Storage account = main storage resource.
 - Blob = object/file; container = group of blobs.
 - Azure Files = shared folders using SMB/NFS.
-- Queue = messages; Table = NoSQL data.
+- Queue = messages.
+- Table = NoSQL data.
 - Hot/Cool/Cold/Archive = Blob access tiers.
 - LRS/ZRS/GRS/RA-GRS/GZRS/RA-GZRS = redundancy choices.
 - Static website = HTML/CSS/JavaScript hosted from the `$web` container.
 
-## Student practice
+## Student Practice
 
-1. Create a storage account.
-2. Create a private blob container.
-3. Upload and download a text file.
-4. Create an Azure file share.
-5. Enable static website hosting and open the website endpoint.
-6. Explain the difference between Hot and Archive tiers.
-7. Explain the difference between LRS and GRS.
+1. Create a storage account using Azure Portal.
+2. Create a private container named `studentfiles`.
+3. Upload an image or text file.
+4. Identify the blob's access tier.
+5. Create an Azure file share named `studentshare`.
+6. Enable static website hosting and open the website endpoint.
+7. Explain the difference between Hot and Archive.
+8. Explain the difference between LRS and GRS.
+
+## Cleanup
+
+After the practical, delete only the demo resource group if it is no longer needed.
+
+1. Search for **Resource groups** in Azure Portal.
+2. Open `rg-storage-demo`.
+3. Confirm it contains only the resources created for this lab.
+4. Select **Delete resource group** and confirm.
+
+Deleting a resource group deletes all resources inside it. Do not delete a group that contains resources you want to keep.
